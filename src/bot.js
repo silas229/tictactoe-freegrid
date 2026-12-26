@@ -1,59 +1,67 @@
-import { LINES } from './geometry.js';
+import { LINES, samePoint } from './geometry.js';
 import { legalMoves, play } from './game.js';
 
-const OTHER = { X: 'O', O: 'X' };
 const WIN = 100000;
+const SEARCH_NODES = 1200;
 
 const asPlayer = (game, player) => game.turn === player ? game : { ...game, turn: player };
 
 function winningMoves(game, player) {
+  if (game.stones.filter(stone => stone.player === player).length < 2) return [];
   const state = asPlayer(game, player);
   return legalMoves(state).filter((move) => play(state, move.id).outcome?.winner === player);
 }
 
 function lineScore(game) {
   let score = 0;
+  const threats = { X: [], O: [] };
   for (const grid of game.grids) {
+    const owners = grid.points.map(point =>
+      game.stones.find(stone => samePoint(stone, point))?.player);
     for (const indices of LINES) {
-      const players = indices.map((index) =>
-        game.stones.find((stone) =>
-          stone.x === grid.points[index].x && stone.y === grid.points[index].y)?.player,
-      );
+      const players = indices.map(index => owners[index]);
       const ours = players.filter((player) => player === 'O').length;
       const theirs = players.filter((player) => player === 'X').length;
       if (!ours) score -= [0, 2, 18, WIN][theirs];
       if (!theirs) score += [0, 2, 18, WIN][ours];
+      const player = ours === 2 && !theirs ? 'O' : theirs === 2 && !ours ? 'X' : null;
+      if (player) {
+        const point = grid.points[indices[players.findIndex(owner => !owner)]];
+        if (!threats[player].some(existing => samePoint(existing, point))) {
+          threats[player].push(point);
+        }
+      }
     }
   }
-  return score;
+  return score + threats.O.length * 650 - threats.X.length * 800;
 }
 
 function evaluate(game) {
   if (game.outcome?.winner === 'O') return WIN;
   if (game.outcome?.winner === 'X') return -WIN;
   if (game.outcome?.draw) return 0;
-  return lineScore(game) +
-    winningMoves(game, 'O').length * 650 -
-    winningMoves(game, 'X').length * 800;
+  return lineScore(game);
 }
 
 function orderedStates(game, limit = Infinity) {
   return legalMoves(game)
-    .map((move) => ({ move, game: play(game, move.id) }))
+    .map(move => {
+      const next = play(game, move.id);
+      return { move, game: next, score: evaluate(next) };
+    })
     .sort((a, b) => {
-      const aScore = evaluate(a.game);
-      const bScore = evaluate(b.game);
-      return game.turn === 'O' ? bScore - aScore : aScore - bScore;
+      return game.turn === 'O' ? b.score - a.score : a.score - b.score;
     })
     .slice(0, limit);
 }
 
-function search(game, depth, alpha, beta) {
-  if (depth === 0 || game.outcome) return evaluate(game);
+function search(game, depth, alpha, beta, budget) {
+  if (depth === 0 || game.outcome || budget.remaining === 0) return evaluate(game);
+  budget.remaining--;
   const maximizing = game.turn === 'O';
   let value = maximizing ? -Infinity : Infinity;
   for (const candidate of orderedStates(game, 12)) {
-    const score = search(candidate.game, depth - 1, alpha, beta);
+    const score = search(candidate.game, depth - 1, alpha, beta, budget);
     if (maximizing) {
       value = Math.max(value, score);
       alpha = Math.max(alpha, value);
@@ -66,11 +74,11 @@ function search(game, depth, alpha, beta) {
   return value;
 }
 
-function pickScored(game, { depth, mistakeRate = 0, random = Math.random }) {
-  const candidates = orderedStates(game);
+function pickScored(candidates, { depth, mistakeRate, random }) {
+  const budget = { remaining: SEARCH_NODES };
   const scored = candidates.map((candidate) => ({
     ...candidate,
-    score: search(candidate.game, depth - 1, -Infinity, Infinity),
+    score: search(candidate.game, depth - 1, -Infinity, Infinity, budget),
   })).sort((a, b) => b.score - a.score);
   if (!scored.length) return null;
   const best = scored[0].score;
@@ -81,17 +89,6 @@ function pickScored(game, { depth, mistakeRate = 0, random = Math.random }) {
   return nearBest[Math.floor(random() * nearBest.length)].move;
 }
 
-function easyMove(game, random) {
-  const wins = winningMoves(game, 'O');
-  if (wins.length) return wins[Math.floor(random() * wins.length)];
-  const blocks = winningMoves(game, 'X');
-  if (blocks.length && (game.stones.length >= 4 || random() > 0.3)) {
-    return blocks[Math.floor(random() * blocks.length)];
-  }
-  const moves = legalMoves(game);
-  return moves[Math.floor(random() * moves.length)] ?? null;
-}
-
 /**
  * Selects a legal move for O without mutating the supplied game.
  * @param {import('./game.js').Game} game
@@ -99,12 +96,24 @@ function easyMove(game, random) {
  * @param {{random?: () => number}} [options]
  */
 export function chooseBotMove(game, difficulty = 'medium', { random = Math.random } = {}) {
+  if (!['easy', 'medium', 'hard'].includes(difficulty)) {
+    throw new RangeError('Unknown bot difficulty.');
+  }
   if (game.outcome || game.turn !== 'O') return null;
-  if (difficulty === 'easy') return easyMove(game, random);
-  if (difficulty === 'medium') return pickScored(game, { depth: 2, mistakeRate: 0.1, random });
-  return pickScored(game, {
-    depth: game.stones.length < 4 ? 3 : 3,
-    mistakeRate: 0.035,
+  const candidates = orderedStates(game);
+  if (!candidates.length) throw new Error('The bot has no legal move in an active game.');
+  const wins = candidates.filter(candidate => candidate.game.outcome?.winner === 'O');
+  if (wins.length) return wins[Math.floor(random() * wins.length)].move;
+
+  // A move can remove a threatening grid without occupying its winning point.
+  const safe = candidates.filter(candidate => !winningMoves(candidate.game, 'X').length);
+  const missEarlyBlock = difficulty === 'easy' && game.stones.length < 4 && random() < 0.3;
+  const missedBlocks = missEarlyBlock ? candidates.filter(candidate => !safe.includes(candidate)) : [];
+  const choices = missedBlocks.length ? missedBlocks : safe.length ? safe : candidates;
+  if (difficulty === 'easy') return choices[Math.floor(random() * choices.length)].move;
+  return pickScored(choices, {
+    depth: difficulty === 'medium' ? 2 : 3,
+    mistakeRate: difficulty === 'medium' ? 0.1 : 0.035,
     random,
   });
 }

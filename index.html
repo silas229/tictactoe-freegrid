@@ -84,6 +84,35 @@
       <section class="game" aria-label="Game">
         <header class="toolbar">
           <h1>FREE GRID</h1>
+          <div class="opponent-controls">
+            <div id="players" role="tablist" aria-label="Players">
+              <button
+                id="local"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="board"
+                data-opponent="local"
+              >Local</button>
+              <button
+                id="bot"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="board"
+                tabindex="-1"
+                data-opponent="bot"
+              >Bot</button>
+            </div>
+            <div id="bot-level" class="setting" hidden>
+              <label for="difficulty">Level</label>
+              <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+          </div>
           <p
             id="status"
             role="status"
@@ -96,7 +125,7 @@
         <svg
           id="board"
           tabindex="0"
-          role="group"
+          role="tabpanel"
           aria-label="Game board. Arrow keys choose a move, Enter places it."
         ></svg>
         <div class="game-footer">

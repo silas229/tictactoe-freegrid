@@ -3,6 +3,7 @@ import { newGame, legalMoves, play } from "./game.js";
 import { project, unproject, fitCamera, alignmentAngle } from "./camera.js";
 import { nearestMove, SNAP_RADIUS } from "./interaction.js";
 import { samePoint } from "./geometry.js";
+import { chooseBotMove } from "./bot.js";
 
 const board = document.querySelector("#board");
 const status = document.querySelector("#status");
@@ -14,6 +15,12 @@ const modeSelect = document.querySelector("#mode");
 const gridPreview = document.querySelector("#grid-preview");
 const rules = document.querySelector("#rules");
 const rulesText = rules.textContent;
+const playerTabs = [...document.querySelectorAll("[data-opponent]")];
+const difficultySelect = document.querySelector("#difficulty");
+const botLevel = document.querySelector("#bot-level");
+let againstBot = false;
+let difficulty = "medium";
+let botTimer = 0;
 let limitRotation =
   new URLSearchParams(location.search).get("angles") !== "free";
 
@@ -32,6 +39,8 @@ let active = null;
 let camera = { center: { x: 0, y: 0 }, scale: 160, angle: 0 };
 let cameraTarget = null;
 let animation = 0;
+
+const isBotTurn = () => againstBot && game.turn === "O" && !game.outcome;
 
 const viewport = () => ({
   width: board.clientWidth,
@@ -75,6 +84,8 @@ function render() {
   const size = viewport();
   board.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
   board.dataset.turn = game.outcome?.winner ?? game.turn;
+  board.setAttribute("aria-busy", String(isBotTurn() && error.hidden));
+  board.setAttribute("aria-disabled", String(isBotTurn()));
   board.replaceChildren();
 
   const shownGrid =
@@ -147,7 +158,9 @@ function render() {
     ? game.outcome.winner
       ? `${game.outcome.winner} wins!`
       : "Draw."
-    : `${game.turn} to move`;
+    : isBotTurn()
+      ? "O is thinking"
+      : `${game.turn} to move`;
   possibilities.textContent =
     game.stones.length < 2
       ? "The grid is still open."
@@ -159,9 +172,12 @@ function render() {
 }
 
 function report(failure) {
+  cancelBotTurn();
   error.hidden = false;
   error.textContent = "The game could not be updated. Please restart the game.";
   console.error("Tic-Tac-Toe:", failure);
+  board.setAttribute("aria-busy", "false");
+  status.textContent = "Restart to continue";
 }
 
 function guarded(action) {
@@ -253,13 +269,37 @@ function recenter(animate = true) {
   }
 }
 
-function commit() {
-  if (!selection || panMode || game.outcome) return;
-  game = play(game, selection.id);
+function cancelBotTurn() {
+  clearTimeout(botTimer);
+  botTimer = 0;
+}
+
+function scheduleBotTurn() {
+  if (!isBotTurn()) return;
+  clearInteraction();
+  botTimer = setTimeout(() => {
+    botTimer = 0;
+    guarded(() => {
+      if (!isBotTurn()) return;
+      const move = chooseBotMove(game, difficulty);
+      if (!move) throw new Error("The bot did not select a move.");
+      placeMove(move.id);
+    });
+  }, 300);
+}
+
+function placeMove(moveId) {
+  game = play(game, moveId);
   selection = null;
   render();
   recenter();
   if (game.outcome?.winner) vibrate(150);
+  scheduleBotTurn();
+}
+
+function commit() {
+  if (!selection || panMode || game.outcome || isBotTurn()) return;
+  placeMove(selection.id);
 }
 
 function pointer(event) {
@@ -277,6 +317,7 @@ function vibrate(duration) {
 }
 
 function selectAt(point) {
+  if (isBotTurn()) return;
   const next = nearestMove(
     point,
     legalMoves(game),
@@ -293,7 +334,13 @@ function selectAt(point) {
 
 board.addEventListener("pointerdown", (event) =>
   guarded(() => {
-    if (active || event.button !== 0 || (game.outcome && !panMode)) return;
+    if (
+      active ||
+      isBotTurn() ||
+      event.button !== 0 ||
+      (game.outcome && !panMode)
+    )
+      return;
     cancelCameraAnimation();
     active = {
       id: event.pointerId,
@@ -307,6 +354,7 @@ board.addEventListener("pointerdown", (event) =>
 
 board.addEventListener("pointermove", (event) =>
   guarded(() => {
+    if (isBotTurn()) return;
     if (active && active.id !== event.pointerId) return;
     if (panMode && active) {
       const fixedCamera = { ...camera, center: active.center };
@@ -376,6 +424,16 @@ board.addEventListener("keydown", (event) =>
       render();
       return;
     }
+    if (isBotTurn()) {
+      if (
+        ["Enter", " ", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(
+          event.key,
+        )
+      ) {
+        event.preventDefault();
+      }
+      return;
+    }
     if (active) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -427,6 +485,7 @@ document
   .querySelector("#center")
   .addEventListener("click", () => guarded(() => recenter()));
 function restart() {
+  cancelBotTurn();
   cancelCameraAnimation();
   clearInteraction();
   panMode = false;
@@ -458,6 +517,61 @@ modeSelect.addEventListener("change", () =>
   }),
 );
 gridPreview.addEventListener("change", () => guarded(render));
+
+function syncOpponent() {
+  for (const tab of playerTabs) {
+    const selected = (tab.dataset.opponent === "bot") === againstBot;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  botLevel.hidden = !againstBot;
+  difficultySelect.value = difficulty;
+}
+
+for (const tab of playerTabs) {
+  tab.addEventListener("click", () =>
+    guarded(() => {
+      const next = tab.dataset.opponent === "bot";
+      if (next === againstBot) return;
+      if (
+        game.stones.length &&
+        !window.confirm("Changing players starts a new game. Continue?")
+      )
+        return;
+      againstBot = next;
+      syncOpponent();
+      restart();
+    }),
+  );
+}
+
+document.querySelector("#players").addEventListener("keydown", (event) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const index = playerTabs.indexOf(document.activeElement);
+  const next =
+    event.key === "Home" ? 0 : event.key === "End" ? 1 : (index + 1) % 2;
+  playerTabs[next].click();
+  playerTabs
+    .find((tab) => tab.getAttribute("aria-selected") === "true")
+    .focus();
+});
+
+difficultySelect.addEventListener("change", () =>
+  guarded(() => {
+    const next = difficultySelect.value;
+    if (next === difficulty) return;
+    if (
+      game.stones.length &&
+      !window.confirm("Changing level starts a new game. Continue?")
+    ) {
+      difficultySelect.value = difficulty;
+      return;
+    }
+    difficulty = next;
+    restart();
+  }),
+);
 
 window.addEventListener("blur", () =>
   guarded(() => {

@@ -6,11 +6,11 @@
 
 **You shape the board**
 
-Challenge a friend on a board that takes shape with every move - shifting,
+Challenge a friend or a bot on a board that takes shape with every move - shifting,
 turning and changing scale, with surprising room for a stone between existing ones
 
-Two players, one screen, no accounts or installation - just familiar rules and
-new ways to outsmart your opponent
+One screen, no accounts or installation - play together or take on the bot with
+familiar rules and new ways to outsmart your opponent
 
 **[Play now](https://silas229.github.io/tictactoe-freegrid/)** - or open the
 standalone HTML and play offline
@@ -71,6 +71,36 @@ A uniquely determined grid stays visible.
 
 A win requests one longer 150 ms vibration on supported devices; draws and
 input after the game has ended do not trigger another victory pulse.
+
+## Play against the bot
+
+**Local** is the default: two people share the screen. Select **Bot** in the
+toolbar to play as X against O, then choose **Easy**, **Medium** or **Hard**
+with the **Level** control. Medium is the initial level. Changing players or
+level asks for confirmation when stones have already been placed; accepting
+starts a new game, while cancelling preserves the current game.
+
+Easy chooses randomly, takes immediate wins and normally blocks immediate
+losses, but can miss an early block. Medium evaluates every legal move and
+looks one reply ahead. Hard searches up to three plies with alpha-beta pruning.
+Both harder levels sometimes choose a weaker non-critical move, but never
+deliberately skip an immediate win or a move that prevents an immediate loss.
+Hard is strong, not perfect or deterministic.
+
+The bot considers line opportunities and distinct winning threats across all
+compatible grids. Occupying a threatened point is not the only defence:
+eliminating its grid can also block a win. Geometry comparisons use the same
+tolerance as the rules engine, including rotated and rescaled boards.
+
+To keep play responsive, root moves are all considered, follow-up branches are
+ordered and limited to twelve moves, and the search expands at most 1,200
+non-leaf nodes. These limits make the search approximate rather than exhaustive.
+An accessible **O is thinking** status appears before calculation; mouse,
+touch and keyboard placement are unavailable during O's turn. New game and
+confirmed setting changes cancel pending bot moves.
+
+Every level works with both board modes, the standalone HTML and the offline
+PWA. No server, external AI service or network connection is involved.
 
 ## Install and play offline
 

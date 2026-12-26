@@ -33,6 +33,15 @@ for (const [angles, moves] of [['', 37], ['?angles=45', 37], ['?angles=free', 57
           await expect(page.locator('[data-move]')).toHaveCount(moves);
         }
       }
+      page.once('dialog', dialog => dialog.accept());
+      await page.getByRole('tab', { name: 'Bot', exact: true }).click();
+      await page.getByLabel('Level', { exact: true }).selectOption('hard');
+      await page.locator('#board').focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-stone="X"]')).toHaveCount(1);
+      await expect(page.locator('[data-stone="O"]')).toHaveCount(1);
+      await expect(page.locator('#status')).toHaveText('X to move');
       expect(externalRequests).toEqual([]);
       expect(errors).toEqual([]);
     } finally {
