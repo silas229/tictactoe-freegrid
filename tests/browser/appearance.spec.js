@@ -1,5 +1,38 @@
 import { test, expect } from '@playwright/test';
 
+for (const [width, bot, wraps] of [
+  [1280, false, false],
+  [640, false, false],
+  [640, true, false],
+  [320, false, false],
+  [320, true, true],
+]) {
+  test(`the player selector stays beside the title when it fits (${width}px, ${bot ? 'bot' : 'local'})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    if (bot) await page.getByRole('tab', { name: 'Bot', exact: true }).click();
+    const title = await page.getByRole('heading', { name: 'FREE GRID' }).evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      return { x: text.x, y: box.y, width: text.width, height: box.height };
+    });
+    const selector = await page.locator('#players').boundingBox();
+    if (wraps) {
+      expect(selector.y).toBeGreaterThanOrEqual(title.y + title.height);
+    } else {
+      expect(Math.abs(selector.y + selector.height / 2 - title.y - title.height / 2)).toBeLessThan(1);
+      const gap = selector.x - title.x - title.width;
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(24.5);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.locator('.toolbar').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+}
+
 test('placement previews do not add instructions or shift the view controls', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
