@@ -34,9 +34,10 @@ const sameGrid = (a, b) =>
  * Enumerate every square 3x3 grid compatible with two distinct world points.
  * @param {Point} first
  * @param {Point} second
+ * @param {boolean} [limitRotation] Restrict grid axes to 45-degree steps.
  * @returns {Grid[]}
  */
-export function hypotheses(first, second) {
+export function hypotheses(first, second, limitRotation = false) {
   if (!first || !second ||
       ![first.x, first.y, second.x, second.y].every(Number.isFinite) ||
       samePoint(first, second)) {
@@ -54,6 +55,11 @@ export function hypotheses(first, second) {
       const denominator = gx * gx + gy * gy;
       const real = (wx * gx + wy * gy) / denominator;
       const imaginary = (wy * gx - wx * gy) / denominator;
+      if (limitRotation) {
+        const step = Math.PI / 4;
+        const angle = Math.atan2(imaginary, real);
+        if (Math.abs(angle - Math.round(angle / step) * step) > EPSILON) continue;
+      }
       const points = REFERENCE.map(p => ({
         x: first.x + real * (p.x - a.x) - imaginary * (p.y - a.y),
         y: first.y + imaginary * (p.x - a.x) + real * (p.y - a.y),

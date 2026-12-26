@@ -120,3 +120,35 @@ test('32 deterministic paths reach only non-finished states with legal follow-up
     assert.ok(game.outcome);
   }
 });
+
+test('the 45-degree experiment preserves insertion and its rules through every opening', () => {
+  for (let index = 0; index < 8; index++) {
+    const first = play(newGame({ limitRotation: true }), 'start');
+    const game = play(first, `opening-${index}`);
+    assert.equal(game.grids.length, 14);
+    assert.equal(legalMoves(game).length, 37);
+    const midpoint = {
+      x: game.stones[1].x / 2,
+      y: game.stones[1].y / 2,
+    };
+    const inserted = at(game, midpoint);
+    assert.equal(inserted.limitRotation, true);
+    assert.ok(inserted.grids.every(grid => game.grids.includes(grid)));
+    assert.deepEqual(inserted.stones.slice(0, 2), game.stones);
+  }
+  assert.equal(legalMoves(opening()).length, 57);
+});
+
+test('the 45-degree experiment retains the screenshot edge move that blocks O', () => {
+  let game = newGame({ limitRotation: true });
+  for (const id of [
+    'start', 'opening-3', 'point-70710678-212132034', 'point-70710678-70710678',
+  ]) game = play(game, id);
+  const right = 'point-212132034-70710678';
+  const missed = play(game, 'point-0-141421356');
+  assert.equal(play(missed, right).outcome.winner, 'O');
+  const blocked = play(game, right);
+  assert.equal(blocked.stones.at(-1).player, 'X');
+  assert.equal(blocked.outcome, null);
+  assert.ok(legalMoves(blocked).every(move => play(blocked, move.id).outcome?.winner !== 'O'));
+});

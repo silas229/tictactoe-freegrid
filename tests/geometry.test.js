@@ -35,3 +35,19 @@ test('hypotheses are geometrically deduplicated and rows use reference order', (
     assert.equal(grid.id, [...grid.id.split(';')].sort().join(';'));
   }
 });
+
+test('45-degree hypotheses exclude oblique grids but retain axis, diagonal and half-spacing grids', () => {
+  const first = { x: 0, y: 0 };
+  const second = { x: 1, y: 0 };
+  const free = hypotheses(first, second);
+  const limited = hypotheses(first, second, true);
+  assert.equal(free.length, 18);
+  assert.equal(limited.length, 14);
+  for (const grid of limited) {
+    const dx = grid.points[1].x - grid.points[0].x;
+    const dy = grid.points[1].y - grid.points[0].y;
+    assert.ok(Math.abs(Math.sin(4 * Math.atan2(dy, dx))) < 1e-8);
+    assert.ok(free.some(existing => existing.id === grid.id));
+  }
+  assert.ok(limited.some(grid => samePoint(grid.points[1], { x: 0.5, y: 0 })));
+});

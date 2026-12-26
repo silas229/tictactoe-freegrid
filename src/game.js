@@ -5,14 +5,14 @@
  * @typedef {{id: string, x: number, y: number}} Move
  * @typedef {{winner: 'X'|'O'|null, draw: boolean, line: Point[]}} Outcome
  * @typedef {{stones: Stone[], grids: Grid[], turn: 'X'|'O',
- *   outcome: Outcome|null}} Game
+ *   outcome: Outcome|null, limitRotation?: boolean}} Game
  */
 
 import { hypotheses, samePoint, LINES, EPSILON } from './geometry.js';
 
-/** @returns {Game} */
-export function newGame() {
-  return { stones: [], grids: [], turn: 'X', outcome: null };
+/** @param {{limitRotation?: boolean}} [options] @returns {Game} */
+export function newGame({ limitRotation = false } = {}) {
+  return { stones: [], grids: [], turn: 'X', outcome: null, limitRotation };
 }
 
 /** @param {Game} game @returns {Move[]} */
@@ -88,7 +88,7 @@ export function play(game, moveId) {
   ];
   let grids;
   if (stones.length === 2) {
-    grids = hypotheses(stones[0], stones[1]);
+    grids = hypotheses(stones[0], stones[1], game.limitRotation);
   } else {
     grids = game.grids.filter(grid =>
       stones.every(stone =>
@@ -103,6 +103,7 @@ export function play(game, moveId) {
     grids,
     turn: game.turn === 'X' ? 'O' : 'X',
     outcome: outcome(stones, grids),
+    limitRotation: game.limitRotation,
   };
   if (!next.outcome && !legalMoves(next).length) {
     throw new Error('Non-terminal game state has no legal follow-up.');
