@@ -1,15 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-for (const [width, bot, wraps] of [
+for (const [width, bot, wraps, font] of [
   [1280, false, false],
   [640, false, false],
   [640, true, false],
   [320, false, false],
   [320, true, true],
+  [320, true, true, 'Verdana'],
 ]) {
-  test(`the player selector stays beside the title when it fits (${width}px, ${bot ? 'bot' : 'local'})`, async ({ page }) => {
+  test(`the player selector stays beside the title when it fits (${width}px, ${bot ? 'bot' : 'local'}${font ? `, ${font}` : ''})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
+    if (font) await page.addStyleTag({ content: `:root { font-family: ${font}, sans-serif; }` });
     await page.evaluate(() => document.fonts.ready);
     if (bot) await page.getByRole('tab', { name: 'Bot', exact: true }).click();
     const title = await page.getByRole('heading', { name: 'FREE GRID' }).evaluate(node => {
@@ -29,7 +31,10 @@ for (const [width, bot, wraps] of [
       expect(gap).toBeLessThanOrEqual(24.5);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    expect(await page.locator('.toolbar').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const toolbar = await page.locator('.toolbar').evaluate(node => ({
+      scrollWidth: node.scrollWidth, clientWidth: node.clientWidth,
+    }));
+    expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
   });
 }
 

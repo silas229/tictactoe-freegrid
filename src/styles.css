@@ -152,6 +152,7 @@ button[aria-pressed="true"] {
 }
 
 .opponent-controls {
+  flex-wrap: wrap;
   gap: 16px;
 }
 
