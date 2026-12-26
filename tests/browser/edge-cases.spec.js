@@ -1,0 +1,156 @@
+import { test, expect } from '@playwright/test';
+import { winningMoves, drawingMoves, uniqueRotatedMoves } from './fixtures.js';
+
+async function centerOf(locator) {
+  let box;
+  await expect(async () => {
+    box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+  }).toPass();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function playMoves(page, ids) {
+  const board = page.locator('#board');
+  const startingCount = await page.locator('[data-stone]').count();
+  for (const [index, id] of ids.entries()) {
+    const marker = page.locator(`[data-move="${id}"]`);
+    await expect(marker).toHaveCount(1);
+    const point = await centerOf(marker);
+    const area = await board.boundingBox();
+    const visible = point.x >= area.x + 10 && point.x <= area.x + area.width - 10 &&
+      point.y >= area.y + 10 && point.y <= area.y + area.height - 10;
+    if (visible) {
+      await page.mouse.click(point.x, point.y);
+    } else {
+      await board.focus();
+      const count = await page.locator('[data-move]').count();
+      for (let attempt = 0; attempt < count; attempt++) {
+        await page.keyboard.press('ArrowRight');
+        if (await marker.getAttribute('class') === 'marker selected') break;
+      }
+      await expect(marker).toHaveClass('marker selected');
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.locator('[data-stone]')).toHaveCount(startingCount + index + 1);
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+});
+
+test('restart clears the board even when the camera target does not change', async ({ page }) => {
+  await playMoves(page, ['start']);
+  await page.locator('#restart').click();
+  await expect(page.locator('[data-stone]')).toHaveCount(0);
+  await expect(page.locator('#status')).toHaveText('X to move');
+  await expect(page.locator('[data-move="start"]')).toHaveCount(1);
+});
+
+test('keyboard confirmation cannot place a stone during an active pointer gesture', async ({ page }) => {
+  const marker = page.locator('[data-move="start"]');
+  const point = await centerOf(marker);
+  await page.locator('#board').focus();
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-stone]')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator('[data-stone]')).toHaveCount(1);
+});
+
+test('resizing cancels an active gesture and its stale preview', async ({ page }) => {
+  const marker = page.locator('[data-move="start"]');
+  const point = await centerOf(marker);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await expect(page.locator('.preview')).toHaveCount(1);
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect(page.locator('.preview')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator('[data-stone]')).toHaveCount(0);
+});
+
+test('a complete winning game announces the winner and rejects further input', async ({ page }) => {
+  await playMoves(page, winningMoves);
+  await expect(page.locator('#status')).toHaveText('X wins!');
+  await expect(page.locator('.win-line')).toHaveCount(1);
+  await expect(page.locator('[data-move]')).toHaveCount(0);
+  await page.locator('#board').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-stone]')).toHaveCount(5);
+});
+
+test('the completed board can still be panned without allowing another move', async ({ page }) => {
+  await playMoves(page, winningMoves);
+  await page.locator('summary').click();
+  await page.locator('#pan').click();
+  const stone = page.locator('[data-stone]').first();
+  const before = await stone.boundingBox();
+  const point = await centerOf(page.locator('#board'));
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + 50, point.y + 25);
+  await page.mouse.up();
+  const after = await stone.boundingBox();
+  expect(after.x - before.x).toBeCloseTo(50, 0);
+  expect(after.y - before.y).toBeCloseTo(25, 0);
+  await expect(page.locator('[data-stone]')).toHaveCount(5);
+});
+
+test('a complete nine-stone game without a winner is a draw', async ({ page }) => {
+  await playMoves(page, drawingMoves);
+  await expect(page.locator('#status')).toHaveText('Draw.');
+  await expect(page.locator('[data-move]')).toHaveCount(0);
+  await expect(page.locator('.win-line')).toHaveCount(0);
+});
+
+test('a uniquely determined rotated grid aligns with no symbol scaling', async ({ page }) => {
+  await playMoves(page, uniqueRotatedMoves.slice(0, 2));
+  await expect(page.locator('.grid-line')).toHaveCount(0);
+  const before = await page.locator('[data-stone="O"] circle').evaluate(
+    element => element.getBoundingClientRect().width,
+  );
+  await playMoves(page, uniqueRotatedMoves.slice(2));
+  await expect(page.locator('.grid-line')).toHaveCount(6);
+  const after = await page.locator('[data-stone="O"] circle').evaluate(
+    element => element.getBoundingClientRect().width,
+  );
+  expect(Math.abs(after - before)).toBeLessThan(0.1);
+  const aligned = await page.locator('.grid-line').evaluateAll(lines =>
+    lines.every(line =>
+      Math.abs(Number(line.getAttribute('x1')) - Number(line.getAttribute('x2'))) < 0.1 ||
+      Math.abs(Number(line.getAttribute('y1')) - Number(line.getAttribute('y2'))) < 0.1),
+  );
+  expect(aligned).toBe(true);
+});
+
+test.describe('touch dragging', () => {
+  test.use({ hasTouch: true });
+
+  test('drag previews, cancellation clears it, and release confirms one move', async ({ page, context }) => {
+    const session = await context.newCDPSession(page);
+    const board = page.locator('#board');
+    const target = await centerOf(page.locator('[data-move="start"]'));
+    const bounds = await board.boundingBox();
+    const start = { x: bounds.x + 20, y: bounds.y + 20 };
+    const touch = (type, points) => session.send('Input.dispatchTouchEvent', {
+      type, touchPoints: points,
+    });
+    await touch('touchStart', [start]);
+    await touch('touchMove', [target]);
+    await expect(page.locator('.preview')).toHaveCount(1);
+    await touch('touchCancel', []);
+    await expect(page.locator('.preview')).toHaveCount(0);
+    await expect(page.locator('[data-stone]')).toHaveCount(0);
+    await touch('touchStart', [start]);
+    await touch('touchMove', [target]);
+    await touch('touchEnd', []);
+    await expect(page.locator('[data-stone]')).toHaveCount(1);
+    await board.dispatchEvent('click');
+    await expect(page.locator('[data-stone]')).toHaveCount(1);
+  });
+});

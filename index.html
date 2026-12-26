@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#dce2e2">
+    <meta name="description" content="A local two-player Tic-Tac-Toe game on a grid shaped by every move.">
+    <title>Free-Grid Tic-Tac-Toe</title>
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <h1>Free-grid Tic-Tac-Toe</h1>
+      </header>
+
+      <section class="game" aria-label="Game">
+        <div class="toolbar">
+          <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <button id="restart" type="button">New game</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <svg id="board" tabindex="0" role="group"
+          aria-label="Game board. Arrow keys choose a move, Enter places it."></svg>
+        <div class="game-footer">
+          <p id="hint"></p>
+          <p id="possibilities" hidden></p>
+        </div>
+      </section>
+
+      <details class="more">
+        <summary>Help &amp; view</summary>
+        <div class="more-content">
+          <p>Place X and O on points that can still share a 3×3 grid. Complete a row, column, or diagonal to win.</p>
+          <p>Hover and click, drag and release on touch, or use arrow keys and Enter. Pan the view to reach off-screen points.</p>
+          <div class="view-actions">
+            <button id="pan" type="button" aria-pressed="false">Pan view</button>
+            <button id="center" type="button">Recenter</button>
+          </div>
+        </div>
+      </details>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
