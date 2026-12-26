@@ -86,20 +86,34 @@ test.describe('touch haptics', () => {
 });
 
 test('hover feedback waits for the browser-required user activation', async ({ page, context }) => {
-  // Locator assertions activate Chromium; read the point without a user gesture.
+  // Locator assertions activate Chromium; settle initial layout without a gesture.
   const session = await context.newCDPSession(page);
-  const { result } = await session.send('Runtime.evaluate', {
-    expression: `(() => {
+  const read = async expression => {
+    const { result } = await session.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+      userGesture: false,
+    });
+    return result.value;
+  };
+  const start = await read(`(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const box = document.querySelector('[data-move="start"]').getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    })()`,
-    returnByValue: true,
-    userGesture: false,
-  });
-  const start = result.value;
+      return {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        hasBeenActive: navigator.userActivation.hasBeenActive,
+      };
+    })()`);
+  expect(start.hasBeenActive).toBe(false);
   await page.mouse.move(start.x, start.y);
-  await expect(page.locator('.stone.preview')).toHaveCount(1);
-  expect(await page.evaluate(() => window.vibrations)).toEqual([]);
+  await expect.poll(() => read(`({
+    previews: document.querySelectorAll('.stone.preview').length,
+    vibrations: window.vibrations,
+    hasBeenActive: navigator.userActivation.hasBeenActive,
+  })`)).toEqual({ previews: 1, vibrations: [], hasBeenActive: false });
   await page.locator('#restart').click();
   await page.mouse.move(start.x, start.y);
   await expect(page.locator('.stone.preview')).toHaveCount(1);
