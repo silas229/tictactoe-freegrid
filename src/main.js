@@ -339,7 +339,11 @@ window.addEventListener('blur', () => guarded(() => {
   }
 }));
 
+let observedSize = viewport();
 new ResizeObserver(() => guarded(() => {
+  const size = viewport();
+  if (size.width === observedSize.width && size.height === observedSize.height) return;
+  observedSize = size;
   clearInteraction();
   render();
   recenter(false);
