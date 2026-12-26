@@ -13,22 +13,30 @@ export const REFERENCE = Array.from({ length: 9 }, (_, index) => ({
 
 /** @type {number[][]} */
 export const LINES = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
 ];
 
 export const samePoint = (a, b) =>
-  !!a && !!b &&
-  Number.isFinite(a.x) && Number.isFinite(a.y) &&
-  Number.isFinite(b.x) && Number.isFinite(b.y) &&
+  !!a &&
+  !!b &&
+  Number.isFinite(a.x) &&
+  Number.isFinite(a.y) &&
+  Number.isFinite(b.x) &&
+  Number.isFinite(b.y) &&
   Math.hypot(a.x - b.x, a.y - b.y) <= EPSILON;
 
-const pointKey = p =>
+const pointKey = (p) =>
   `${Math.round(p.x / EPSILON)},${Math.round(p.y / EPSILON)}`;
 
 const sameGrid = (a, b) =>
-  a.points.every(point => b.points.some(p => samePoint(point, p)));
+  a.points.every((point) => b.points.some((p) => samePoint(point, p)));
 
 /**
  * Enumerate every square 3x3 grid compatible with two distinct world points.
@@ -38,10 +46,13 @@ const sameGrid = (a, b) =>
  * @returns {Grid[]}
  */
 export function hypotheses(first, second, limitRotation = false) {
-  if (!first || !second ||
-      ![first.x, first.y, second.x, second.y].every(Number.isFinite) ||
-      samePoint(first, second)) {
-    throw new RangeError('Two distinct finite reference points are required.');
+  if (
+    !first ||
+    !second ||
+    ![first.x, first.y, second.x, second.y].every(Number.isFinite) ||
+    samePoint(first, second)
+  ) {
+    throw new RangeError("Two distinct finite reference points are required.");
   }
 
   const result = [];
@@ -58,14 +69,16 @@ export function hypotheses(first, second, limitRotation = false) {
       if (limitRotation) {
         const step = Math.PI / 4;
         const angle = Math.atan2(imaginary, real);
-        if (Math.abs(angle - Math.round(angle / step) * step) > EPSILON) continue;
+        if (Math.abs(angle - Math.round(angle / step) * step) > EPSILON)
+          continue;
       }
-      const points = REFERENCE.map(p => ({
+      const points = REFERENCE.map((p) => ({
         x: first.x + real * (p.x - a.x) - imaginary * (p.y - a.y),
         y: first.y + imaginary * (p.x - a.x) + real * (p.y - a.y),
       }));
-      const grid = { id: points.map(pointKey).sort().join(';'), points };
-      if (!result.some(existing => sameGrid(existing, grid))) result.push(grid);
+      const grid = { id: points.map(pointKey).sort().join(";"), points };
+      if (!result.some((existing) => sameGrid(existing, grid)))
+        result.push(grid);
     }
   }
   return result.sort((a, b) => a.id.localeCompare(b.id));

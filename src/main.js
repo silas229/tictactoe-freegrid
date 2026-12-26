@@ -14,7 +14,8 @@ const modeSelect = document.querySelector("#mode");
 const gridPreview = document.querySelector("#grid-preview");
 const rules = document.querySelector("#rules");
 const rulesText = rules.textContent;
-let limitRotation = new URLSearchParams(location.search).get("angles") !== "free";
+let limitRotation =
+  new URLSearchParams(location.search).get("angles") !== "free";
 
 function syncMode() {
   board.classList.toggle("simplified", limitRotation);
@@ -437,7 +438,9 @@ function restart() {
   recenter(false);
 }
 
-document.querySelector("#restart").addEventListener("click", () => guarded(restart));
+document
+  .querySelector("#restart")
+  .addEventListener("click", () => guarded(restart));
 modeSelect.addEventListener("change", () =>
   guarded(() => {
     const next = modeSelect.value === "45";
