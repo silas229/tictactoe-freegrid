@@ -10,9 +10,30 @@
 
 import { hypotheses, samePoint, LINES, EPSILON } from "./geometry.js";
 
-/** @param {{limitRotation?: boolean}} [options] @returns {Game} */
-export function newGame({ limitRotation = false } = {}) {
-  return { stones: [], grids: [], turn: "X", outcome: null, limitRotation };
+/**
+ * @param {{limitRotation?: boolean, startingPlayer?: 'X'|'O'}} [options]
+ * @returns {Game}
+ */
+export function newGame({ limitRotation = false, startingPlayer = "X" } = {}) {
+  if (startingPlayer !== "X" && startingPlayer !== "O") {
+    throw new RangeError("The starting player must be X or O.");
+  }
+  return {
+    stones: [],
+    grids: [],
+    turn: startingPlayer,
+    outcome: null,
+    limitRotation,
+  };
+}
+
+/** @param {Game} game @returns {'X'|'O'} */
+export function nextStartingPlayer(game) {
+  if (game.outcome?.winner) {
+    return game.outcome.winner === "X" ? "O" : "X";
+  }
+  const starter = game.stones[0]?.player ?? game.turn;
+  return game.outcome?.draw ? (starter === "X" ? "O" : "X") : starter;
 }
 
 /** @param {Game} game @returns {Move[]} */

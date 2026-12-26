@@ -1,5 +1,5 @@
 import "./styles.css";
-import { newGame, legalMoves, play } from "./game.js";
+import { newGame, legalMoves, play, nextStartingPlayer } from "./game.js";
 import { project, unproject, fitCamera, alignmentAngle } from "./camera.js";
 import { nearestMove, SNAP_RADIUS } from "./interaction.js";
 import { samePoint } from "./geometry.js";
@@ -489,12 +489,13 @@ function restart() {
   cancelCameraAnimation();
   clearInteraction();
   panMode = false;
-  game = newGame({ limitRotation });
+  game = newGame({ limitRotation, startingPlayer: nextStartingPlayer(game) });
   error.hidden = true;
   panButton.setAttribute("aria-pressed", "false");
   board.classList.remove("panning");
   render();
   recenter(false);
+  scheduleBotTurn();
 }
 
 document

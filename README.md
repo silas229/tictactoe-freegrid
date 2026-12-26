@@ -29,9 +29,15 @@ not a requirement for the deployed game.
 
 ## Play
 
-X starts at the center. O chooses one of eight opening positions. Subsequent
+X starts the first game. The starting player places the first stone at the
+center, and the other player chooses one of eight opening positions. Subsequent
 moves snap to every free point supported by at least one remaining grid.
 Existing stones never move relative to one another.
+
+After a win, the loser starts the next game. After a draw, the opening player
+switches from the previous game. Starting a new game before the current one
+has finished keeps its original starter, even if the other player is currently
+to move. These rules also apply when confirmed setting changes start a new game.
 
 Hover and click with a mouse, or drag and release on a touch screen. Releasing
 away from a legal position cancels the move. Three matching stones in a full
@@ -79,6 +85,10 @@ toolbar to play as X against O, then choose **Easy**, **Medium** or **Hard**
 with the **Level** control. Medium is the initial level. Changing players or
 level asks for confirmation when stones have already been placed; accepting
 starts a new game, while cancelling preserves the current game.
+
+The same next-game starter rules apply against the bot. You remain X and the
+bot remains O; when O starts, it automatically places the first stone at the
+center before your turn.
 
 Easy chooses randomly, takes immediate wins and normally blocks immediate
 losses, but can miss an early block. Medium evaluates every legal move and

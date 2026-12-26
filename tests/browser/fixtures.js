@@ -6,6 +6,15 @@ export const winningMoves = [
   'point-0-200000000',
 ];
 
+export const secondPlayerWinningMoves = [
+  'start',
+  'opening-0',
+  'point-0-100000000',
+  'point-100000000-100000000',
+  'point-200000000-0',
+  'point-100000000-200000000',
+];
+
 export const drawingMoves = [
   'start',
   'opening-0',
