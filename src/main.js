@@ -105,10 +105,8 @@ function render() {
     : `${game.grids.length} possible grids · ${moves.length} open positions`;
   hint.textContent = panMode
     ? 'Drag to pan. Turn off Pan view to place a stone.'
-    : selection
-      ? `Place ${game.turn}: click or press Enter.`
-      : '';
-  hint.hidden = !panMode && !selection;
+    : '';
+  hint.hidden = !panMode;
 }
 
 function report(failure) {

@@ -1,5 +1,37 @@
 import { test, expect } from '@playwright/test';
 
+test('placement previews do not add instructions or shift the view controls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const board = page.locator('#board');
+  const controls = page.locator('.more');
+  const before = await controls.boundingBox();
+  await board.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.stone.preview')).toHaveCount(1);
+  await expect(page.locator('#hint')).toBeHidden();
+  expect((await controls.boundingBox()).y).toBeCloseTo(before.y, 1);
+
+  await page.keyboard.press('Escape');
+  const marker = await page.locator('[data-move="start"]').boundingBox();
+  await page.mouse.move(marker.x + marker.width / 2, marker.y + marker.height / 2);
+  await expect(page.locator('.stone.preview')).toHaveCount(1);
+  await expect(page.locator('#hint')).toBeHidden();
+  expect((await controls.boundingBox()).y).toBeCloseTo(before.y, 1);
+});
+
+test('the focused board has no outline but keyboard controls retain theirs', async ({ page }) => {
+  await page.goto('/');
+  const board = page.locator('#board');
+  await board.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(board).toBeFocused();
+  await expect(board).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#restart')).toBeFocused();
+  await expect(page.locator('#restart')).toHaveCSS('outline-style', 'solid');
+});
+
 for (const [colorScheme, width, background] of [
   ['light', 360, 'rgb(243, 241, 235)'],
   ['dark', 1280, 'rgb(23, 42, 43)'],

@@ -153,6 +153,10 @@ button[aria-pressed="true"] {
   --player: var(--x);
 }
 
+#board:focus {
+  outline: none;
+}
+
 #board[data-turn="O"] {
   --player: var(--o);
 }
