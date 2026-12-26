@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pauseClock } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -17,7 +18,7 @@ test('local is the default and bot controls are compact at mobile width', async 
 
 for (const difficulty of ['easy', 'medium', 'hard']) {
   test(`${difficulty} automatically plays O and prevents human input while thinking`, async ({ page }) => {
-    await page.clock.install();
+    await pauseClock(page);
     await page.getByRole('tab', { name: 'Bot', exact: true }).click();
     await page.getByLabel('Level', { exact: true }).selectOption(difficulty);
     const board = page.locator('#board');
@@ -51,7 +52,7 @@ for (const difficulty of ['easy', 'medium', 'hard']) {
 }
 
 test('restarting cancels a pending O turn without placing a stale stone', async ({ page }) => {
-  await page.clock.install();
+  await pauseClock(page);
   await page.getByRole('tab', { name: 'Bot', exact: true }).click();
   await page.locator('#board').focus();
   await page.keyboard.press('ArrowRight');
@@ -99,7 +100,7 @@ test('changing opponent or level confirms before restarting and cancellation pre
 });
 
 test('changing players or rules while thinking cancels the scheduled move', async ({ page }) => {
-  await page.clock.install();
+  await pauseClock(page);
   await page.getByRole('tab', { name: 'Bot', exact: true }).click();
   for (const change of ['level', 'rules', 'players']) {
     await page.locator('#board').focus();

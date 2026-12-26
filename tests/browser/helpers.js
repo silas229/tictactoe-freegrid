@@ -1,5 +1,10 @@
 import { expect } from '@playwright/test';
 
+export async function pauseClock(page) {
+  await page.clock.install({ time: '2026-01-01T00:00:00Z' });
+  await page.clock.pauseAt('2026-01-01T00:01:00Z');
+}
+
 export async function playWithKeyboard(page, ids) {
   const board = page.locator('#board');
   const before = await board.locator('[data-stone]').count();
