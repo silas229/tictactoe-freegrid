@@ -1,4 +1,4 @@
-import { readFile, writeFile, unlink } from 'node:fs/promises';
+import { readFile, writeFile, unlink, copyFile } from 'node:fs/promises';
 
 const source = new URL('../index.html', import.meta.url);
 const script = new URL('../dist/game.js', import.meta.url);
@@ -23,6 +23,10 @@ const output = html
     `<style>${inlineStyle}</style>\n<template id="font-license"><pre>${licenseText}</pre></template>\n</head>`)
   .replace(entry, () => `<script>${inlineScript}</script>`);
 
+await copyFile(
+  new URL('../.github/social-preview.png', import.meta.url),
+  new URL('../dist/social-preview.png', import.meta.url),
+);
 await writeFile(new URL('../dist/index.html', import.meta.url), output, 'utf8');
 await Promise.all([unlink(script), unlink(style)]);
 console.log('Standalone game written to dist/index.html.');

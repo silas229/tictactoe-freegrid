@@ -1,11 +1,19 @@
-# Free-grid Tic-Tac-Toe
+# Free Grid
 
-A local two-player game where the square 3x3 board emerges from your moves.
-Every stone must fit at least one shared grid, but its position, rotation and
-spacing stay open until the moves determine them.
+**Tic-tac-toe without limits**
 
-All gameplay, geometry and rendering run in the browser. There is no backend,
-API, telemetry or CDN dependency. Bots are planned for a later version.
+![Free Grid - two stones, alternative grids and a move between them](.github/social-preview.png)
+
+**You shape the board**
+
+Challenge a friend on a board that takes shape with every move - shifting,
+turning and changing scale, with surprising room for a stone between existing ones
+
+Two players, one screen, no accounts or installation - just familiar rules and
+new ways to outsmart your opponent
+
+**[Play now](https://silas229.github.io/tictactoe-freegrid/)** - or open the
+standalone HTML and play offline
 
 ## Run locally
 
@@ -63,25 +71,3 @@ The same file also works as a static website through `npm run preview` or
 GitHub Pages. Barlow Condensed is bundled locally under the SIL Open Font
 License; its original license is in `src/assets/barlow-license.txt` and in
 the built HTML's inert `font-license` template.
-
-## GitHub Pages
-
-The workflow in `.github/workflows/pages.yml` checks the game, builds it and
-deploys `dist/` on pushes to `main` or manual runs.
-
-1. Push the repository to GitHub.
-2. In **Settings > Pages > Build and deployment**, select **GitHub Actions**.
-3. Push to `main` or run **Deploy to GitHub Pages**.
-
-Relative build asset URLs support both repository subpaths and custom domains.
-No repository has been created on GitHub and no deployment has been triggered
-by the local implementation.
-
-## Implementation
-
-The pure rule engine lives in `src/geometry.js` and `src/game.js`. The camera
-projects world positions without scaling the stone symbols. Mouse, touch and
-keyboard inputs all confirm the same legal move IDs.
-
-Local design and geometry notes live in `docs/`. That directory is intentionally
-excluded from version control.
