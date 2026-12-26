@@ -177,6 +177,14 @@ button[aria-pressed="true"] {
   pointer-events: all;
 }
 
+.simplified .marker {
+  opacity: 0.3;
+}
+
+.simplified .marker[data-near] {
+  opacity: 0.8;
+}
+
 .marker.selected {
   fill: var(--player);
   stroke: none;
@@ -207,6 +215,14 @@ button[aria-pressed="true"] {
   stroke: var(--marker);
   stroke-width: 1;
   opacity: 0.38;
+  pointer-events: none;
+}
+
+.grid-preview {
+  stroke: var(--player);
+  stroke-width: 1;
+  stroke-dasharray: 4 8;
+  opacity: 0.2;
   pointer-events: none;
 }
 
@@ -269,6 +285,37 @@ button[aria-pressed="true"] {
   display: flex;
   gap: 6px;
   margin-top: 2px;
+}
+
+.game-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 8px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+#mode {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+#grid-preview {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--x);
 }
 
 .view-actions button {

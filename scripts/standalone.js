@@ -1,4 +1,5 @@
 import { readFile, writeFile, unlink, copyFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 const source = new URL('../index.html', import.meta.url);
 const script = new URL('../dist/game.js', import.meta.url);
@@ -28,5 +29,21 @@ await copyFile(
   new URL('../dist/social-preview.png', import.meta.url),
 );
 await writeFile(new URL('../dist/index.html', import.meta.url), output, 'utf8');
+const worker = await readFile(new URL('../dist/sw.js', import.meta.url), 'utf8');
+const hash = createHash('sha256').update(output).update(worker);
+for (const asset of [
+  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
+  'apple-touch-icon.png', 'social-preview.png',
+]) {
+  hash.update(asset).update(await readFile(new URL(`../dist/${asset}`, import.meta.url)));
+}
+if (!worker.includes('__BUILD_VERSION__')) {
+  throw new Error('The service worker is missing its build version marker.');
+}
+await writeFile(
+  new URL('../dist/sw.js', import.meta.url),
+  worker.replaceAll('__BUILD_VERSION__', hash.digest('hex').slice(0, 16)),
+  'utf8',
+);
 await Promise.all([unlink(script), unlink(style)]);
 console.log('Standalone game written to dist/index.html.');

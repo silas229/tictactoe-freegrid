@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { playWithKeyboard } from './helpers.js';
+import { winningMoves, drawingMoves } from './fixtures.js';
 
 async function centerOf(locator) {
   await expect(locator).toHaveCount(1);
@@ -27,16 +29,16 @@ test('mouse snapping pulses only on new legal positions, not keyboard selection 
   const pulses = () => page.evaluate(() => window.vibrations);
   const start = await centerOf(page.locator('[data-move="start"]'));
   await page.mouse.move(start.x, start.y);
-  await expect.poll(pulses).toEqual([10]);
+  await expect.poll(pulses).toEqual([25]);
   await page.mouse.move(start.x + 2, start.y + 2);
   await page.mouse.click(start.x, start.y);
   await expect(page.locator('[data-stone]')).toHaveCount(1);
-  expect(await pulses()).toEqual([10]);
+  expect(await pulses()).toEqual([25]);
 
   for (const [index, id] of ['opening-0', 'opening-1'].entries()) {
     const point = await centerOf(page.locator(`[data-move="${id}"]`));
     await page.mouse.move(point.x, point.y);
-    await expect.poll(pulses).toEqual(Array(index + 2).fill(10));
+    await expect.poll(pulses).toEqual(Array(index + 2).fill(25));
   }
   const board = page.locator('#board');
   const bounds = await board.boundingBox();
@@ -45,7 +47,7 @@ test('mouse snapping pulses only on new legal positions, not keyboard selection 
   await board.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.stone.preview')).toHaveCount(1);
-  expect(await pulses()).toEqual([10, 10, 10]);
+  expect(await pulses()).toEqual([25, 25, 25]);
 
   await page.locator('summary').click();
   await page.locator('#pan').click();
@@ -53,7 +55,7 @@ test('mouse snapping pulses only on new legal positions, not keyboard selection 
   await page.mouse.down();
   await page.mouse.move(start.x + 30, start.y + 20);
   await page.mouse.up();
-  expect(await pulses()).toEqual([10, 10, 10]);
+  expect(await pulses()).toEqual([25, 25, 25]);
 });
 
 test.describe('touch haptics', () => {
@@ -71,17 +73,17 @@ test.describe('touch haptics', () => {
     await touch('touchStart', [start]);
     await touch('touchMove', [target]);
     await expect(page.locator('.stone.preview')).toHaveCount(1);
-    expect(await page.evaluate(() => window.vibrations)).toEqual([10]);
+    expect(await page.evaluate(() => window.vibrations)).toEqual([25]);
     await touch('touchMove', [{ x: target.x + 1, y: target.y + 1 }]);
     await touch('touchCancel', []);
-    expect(await page.evaluate(() => window.vibrations)).toEqual([10]);
+    expect(await page.evaluate(() => window.vibrations)).toEqual([25]);
     await expect(page.locator('[data-stone]')).toHaveCount(0);
 
     await touch('touchStart', [start]);
     await touch('touchMove', [target]);
     await touch('touchEnd', []);
     await expect(page.locator('[data-stone]')).toHaveCount(1);
-    expect(await page.evaluate(() => window.vibrations)).toEqual([10, 10]);
+    expect(await page.evaluate(() => window.vibrations)).toEqual([25, 25]);
   });
 });
 
@@ -117,7 +119,7 @@ test('hover feedback waits for the browser-required user activation', async ({ p
   await page.locator('#restart').click();
   await page.mouse.move(start.x, start.y);
   await expect(page.locator('.stone.preview')).toHaveCount(1);
-  expect(await page.evaluate(() => window.vibrations)).toEqual([10]);
+  expect(await page.evaluate(() => window.vibrations)).toEqual([25]);
 });
 
 test('browsers without vibration retain previews and placement', async ({ page }) => {
@@ -128,4 +130,22 @@ test('browsers without vibration retain previews and placement', async ({ page }
   await page.mouse.click(start.x, start.y);
   await expect(page.locator('[data-stone]')).toHaveCount(1);
   await expect(page.locator('#error')).toBeHidden();
+});
+
+test('a win produces one longer pulse and completed-game input cannot repeat it', async ({ page }) => {
+  await playWithKeyboard(page, winningMoves);
+  await expect(page.locator('#status')).toHaveText('X wins!');
+  expect(await page.evaluate(() => window.vibrations)).toEqual([150]);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.vibrations)).toEqual([150]);
+  await page.locator('#restart').click();
+  expect(await page.evaluate(() => window.vibrations)).toEqual([150]);
+});
+
+test('a draw does not produce a victory pulse', async ({ page }) => {
+  await playWithKeyboard(page, drawingMoves);
+  await expect(page.locator('#status')).toHaveText('Draw.');
+  expect(await page.evaluate(() => window.vibrations)).toEqual([]);
 });

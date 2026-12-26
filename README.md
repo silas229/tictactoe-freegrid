@@ -48,10 +48,44 @@ system appearance preserves the game, focus and any active gesture; there
 is no theme switch or saved theme setting.
 
 On supported devices, snapping the mouse or a touch drag to a new legal position
-requests one short 10 ms vibration. Staying on that position, keyboard selection
+requests one short 25 ms vibration. Staying on that position, keyboard selection
 and panning do not repeat it. The browser may require a previous click or tap
 before allowing vibration; unsupported hardware or browser policies can prevent
 it. Ordinary desktop mice cannot be made to vibrate through this browser API.
+
+## Modes and grid previews
+
+The default **Simple (45°)** mode is selectable in **Help & view**, alongside
+the original **Free** mode. Changing mode during a game asks for confirmation
+before starting a new game; cancelling keeps the current game.
+
+Only grids with axes in 45-degree steps remain compatible. This reduces the
+third turn from 57 legal positions to 37 while preserving translation, scale
+changes and moves between existing stones.
+
+Nearby proposals are emphasized when selecting a move. A dashed grid shows
+one compatible interpretation, not a commitment; every legal position remains
+available and the actual move still decides which grids survive. **Grid preview**
+can be switched off immediately in either mode without changing the game.
+A uniquely determined grid stays visible.
+
+A win requests one longer 150 ms vibration on supported devices; draws and
+input after the game has ended do not trigger another victory pulse.
+
+## Install and play offline
+
+Open the hosted game online once, then use your browser's **Install app** or
+**Add to Home Screen** action. On iPhone and iPad, use Safari's Share menu and
+**Add to Home Screen**. No installation button or account is needed.
+
+The installed app starts offline after its game and icons have been cached.
+Both modes work offline. Installation requires HTTPS (or localhost when
+previewing a production build); opening a `file://` HTML remains playable but
+cannot install a PWA.
+
+Deploy the complete `dist/` directory for installation support. The app shell
+and icons are versioned together, old caches are cleaned only within this app's
+scope, and updates do not reload a running game.
 
 ## Check and build
 

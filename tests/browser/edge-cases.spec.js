@@ -192,3 +192,64 @@ test.describe('touch dragging', () => {
     await expect(page.locator('[data-stone]')).toHaveCount(1);
   });
 });
+
+test.describe('45-degree experiment', () => {
+  test.use({ viewport: { width: 407, height: 850 }, hasTouch: true });
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/?angles=45');
+  });
+
+  test('nearby moves are emphasized and one possible grid previews without fixing the board', async ({ page }) => {
+    await playMoves(page, ['start', 'opening-0']);
+    const board = page.locator('#board');
+    await expect(board.locator('[data-move]')).toHaveCount(37);
+    const midpoint = board.locator('[data-move="point-50000000-0"]');
+    const point = await centerOf(midpoint);
+    await page.mouse.move(point.x, point.y);
+    await expect(board.locator('.grid-preview')).toHaveCount(6);
+    await expect(board.locator('.grid-line')).toHaveCount(0);
+    await expect(board.locator('[data-move]')).toHaveCount(37);
+    await expect(board.locator('[data-stone]')).toHaveCount(2);
+    const opacity = await board.locator('.marker:not(.selected)').evaluateAll(markers =>
+      markers.reduce((groups, marker) => {
+        const key = marker.hasAttribute('data-near') ? 'near' : 'far';
+        groups[key].push(Number(getComputedStyle(marker).opacity));
+        return groups;
+      }, { near: [], far: [] }),
+    );
+    expect(opacity.near.length).toBeGreaterThan(0);
+    expect(opacity.far.length).toBeGreaterThan(0);
+    expect(Math.min(...opacity.near)).toBeGreaterThan(Math.max(...opacity.far));
+    await board.focus();
+    await page.keyboard.press('Escape');
+    await expect(board.locator('.grid-preview')).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(board.locator('.grid-preview')).toHaveCount(6);
+    await page.locator('#restart').click();
+    await playMoves(page, ['start', 'opening-0']);
+    await expect(board.locator('[data-move]')).toHaveCount(37);
+  });
+
+  test('touch previews are cancellable and the screenshot blocking move stays reachable', async ({ page, context }) => {
+    await playMoves(page, ['start', 'opening-0']);
+    const board = page.locator('#board');
+    const point = await centerOf(board.locator('[data-move="point-50000000-0"]'));
+    const bounds = await board.boundingBox();
+    const session = await context.newCDPSession(page);
+    const touch = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await touch('touchStart', [{ x: bounds.x + 10, y: bounds.y + 10 }]);
+    await touch('touchMove', [point]);
+    await expect(board.locator('.grid-preview')).toHaveCount(6);
+    await touch('touchCancel', []);
+    await expect(board.locator('.grid-preview')).toHaveCount(0);
+    await expect(board.locator('[data-stone]')).toHaveCount(2);
+    await page.locator('#restart').click();
+    await playMoves(page, edgeBlockingMoves);
+    const block = await centerOf(board.locator('[data-move="point-212132034-70710678"]'));
+    expect(block.x).toBeGreaterThan(bounds.x + 16);
+    expect(block.x).toBeLessThan(bounds.x + bounds.width - 16);
+    await page.touchscreen.tap(block.x, block.y);
+    await expect(board.locator('[data-stone]')).toHaveCount(5);
+    await expect(page.locator('#status')).toHaveText('O to move');
+  });
+});

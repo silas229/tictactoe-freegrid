@@ -24,6 +24,10 @@
     <meta name="twitter:image" content="https://silas229.github.io/tictactoe-freegrid/social-preview.png">
     <meta name="twitter:image:alt" content="Two fixed stones, rotated alternative grids and a preview move between them">
     <title>Free Grid - Tic-tac-toe without limits</title>
+    <meta name="theme-color" content="#f3f1eb" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#172a2b" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Free Grid">
   </head>
   <body>
     <main>
@@ -45,8 +49,21 @@
       <details class="more">
         <summary>Help &amp; view</summary>
         <div class="more-content">
-          <p>Place X and O on points that can still share a 3×3 grid. Complete a row, column, or diagonal to win.</p>
-          <p>Hover and click, drag and release on touch, or use arrow keys and Enter. Pan the view to reach off-screen points.</p>
+          <p id="rules">Place X and O on points that can still share a 3×3 grid. Complete a row, column, or diagonal to win. Dashed lines show one possible arrangement, not a fixed board.</p>
+          <p>Hover and click, drag and release on touch, or use arrow keys and Enter. All legal positions fit in view; pan to explore manually.</p>
+          <div class="game-settings">
+            <div class="setting">
+              <label for="mode">Mode</label>
+              <select id="mode">
+                <option value="45">Simple (45°)</option>
+                <option value="free">Free</option>
+              </select>
+            </div>
+            <label class="setting" for="grid-preview">
+              <input id="grid-preview" type="checkbox" checked>
+              Grid preview
+            </label>
+          </div>
           <div class="view-actions">
             <button id="pan" type="button" aria-pressed="false">Pan view</button>
             <button id="center" type="button">Recenter</button>
