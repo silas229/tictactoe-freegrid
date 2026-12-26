@@ -33,6 +33,11 @@ Focus the board and use arrow keys to choose a position, then Enter or Space
 to place a stone. Escape cancels a preview. View controls allow panning when
 a small screen cannot show all positions at readable spacing.
 
+The Night court palette follows the system's dark preference. A light system
+uses a warm-gray Day court with darker green and coral marks. Changing the
+system appearance preserves the game, focus and any active gesture; there
+is no theme switch or saved theme setting.
+
 ## Check and build
 
 ```sh
@@ -43,8 +48,15 @@ npm run build
 npm run preview
 ```
 
-The build in `dist/` is a static website. All runtime assets are bundled locally;
-a loaded game does not need further network access.
+**Open `dist/index.html` directly**, for example by double-clicking it. No web
+server, Node.js or internet connection is needed to play the built game.
+The HTML contains the compiled JavaScript, CSS, font and font license, so
+you can copy that one file elsewhere and open it on its own.
+
+The same file also works as a static website through `npm run preview` or
+GitHub Pages. Barlow Condensed is bundled locally under the SIL Open Font
+License; its original license is in `src/assets/barlow-license.txt` and in
+the built HTML's inert `font-license` template.
 
 ## GitHub Pages
 

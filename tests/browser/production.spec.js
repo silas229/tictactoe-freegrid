@@ -1,5 +1,40 @@
 import { test, expect } from '@playwright/test';
 import { resolve, extname } from 'node:path';
+import { copyFile, mkdtemp, unlink, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+
+test('the standalone HTML opens from an isolated folder without a server or network', async ({ page, context }) => {
+  const directory = await mkdtemp(resolve(tmpdir(), 'free-grid-'));
+  const file = resolve(directory, 'index.html');
+  try {
+    await copyFile(resolve('dist/index.html'), file);
+    const url = pathToFileURL(file).href;
+    const errors = [];
+    const externalRequests = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+      if (request.url() !== url && !request.url().startsWith('data:')) {
+        externalRequests.push(request.url());
+      }
+    });
+    await context.setOffline(true);
+    await page.goto(url);
+    await expect(page.locator('script[src], link[rel="stylesheet"]')).toHaveCount(0);
+    await expect(page.locator('[data-move="start"]')).toHaveCount(1);
+    await page.locator('#board').focus();
+    for (let index = 0; index < 3; index++) {
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-stone]')).toHaveCount(index + 1);
+    }
+    expect(externalRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await unlink(file);
+    await rmdir(directory);
+  }
+});
 
 test('the static build works at a repository subpath and plays without network', async ({ page, context }) => {
   const errors = [];
