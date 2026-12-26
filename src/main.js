@@ -213,9 +213,14 @@ function pointer(event) {
 
 function selectAt(point) {
   const next = nearestMove(point, legalMoves(game), camera, viewport(), selection?.id);
+  const snapped = next && next.id !== selection?.id;
   if (next) cancelCameraAnimation();
   selection = next;
   render();
+  if (snapped && typeof navigator.vibrate === 'function' &&
+      navigator.userActivation?.hasBeenActive !== false) {
+    navigator.vibrate(10);
+  }
 }
 
 board.addEventListener('pointerdown', event => guarded(() => {

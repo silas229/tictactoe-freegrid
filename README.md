@@ -38,6 +38,12 @@ uses a warm-gray Day court with darker green and coral marks. Changing the
 system appearance preserves the game, focus and any active gesture; there
 is no theme switch or saved theme setting.
 
+On supported devices, snapping the mouse or a touch drag to a new legal position
+requests one short 10 ms vibration. Staying on that position, keyboard selection
+and panning do not repeat it. The browser may require a previous click or tap
+before allowing vibration; unsupported hardware or browser policies can prevent
+it. Ordinary desktop mice cannot be made to vibrate through this browser API.
+
 ## Check and build
 
 ```sh
