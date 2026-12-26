@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { winningMoves, drawingMoves, uniqueRotatedMoves } from './fixtures.js';
+import { winningMoves, drawingMoves, uniqueRotatedMoves, edgeBlockingMoves } from './fixtures.js';
 
 async function centerOf(locator) {
   let box;
@@ -126,6 +126,44 @@ test('a uniquely determined rotated grid aligns with no symbol scaling', async (
       Math.abs(Number(line.getAttribute('y1')) - Number(line.getAttribute('y2'))) < 0.1),
   );
   expect(aligned).toBe(true);
+});
+
+test('mobile edge moves remain visible and the right-hand threat can be blocked by touch', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 407, height: 850 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const mobile = await context.newPage();
+  try {
+    await mobile.goto('/');
+    await playMoves(mobile, edgeBlockingMoves);
+    const board = mobile.locator('#board');
+    const outside = () => board.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return [...element.querySelectorAll('[data-move], [data-stone]')].filter(item => {
+        const box = item.getBoundingClientRect();
+        return box.left < bounds.left + 16 || box.right > bounds.right - 16 ||
+          box.top < bounds.top + 16 || box.bottom > bounds.bottom - 16;
+      }).map(item => item.dataset.move ?? item.dataset.stone);
+    });
+    await expect.poll(outside).toEqual([]);
+    await expect(board.locator('[data-move="point--141421356-141421356"]')).toHaveCount(1);
+    const block = board.locator('[data-move="point-212132034-70710678"]');
+    const point = await centerOf(block);
+    await mobile.touchscreen.tap(point.x, point.y);
+    await expect(board.locator('[data-stone]')).toHaveCount(5);
+    await expect(board.locator('[data-stone="X"]')).toHaveCount(3);
+    await expect(mobile.locator('#status')).toHaveText('O to move');
+    const width = await board.locator('[data-stone="X"] path').first().evaluate(
+      element => element.getBoundingClientRect().width,
+    );
+    expect(width).toBeCloseTo(28, 1);
+    await mobile.setViewportSize({ width: 850, height: 407 });
+    await expect.poll(outside).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });
 
 test.describe('touch dragging', () => {

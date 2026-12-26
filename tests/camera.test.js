@@ -21,10 +21,15 @@ test('fitting centers and contains points with room for fixed-size symbols', () 
   }
 });
 
-test('small screens preserve readable stone separation instead of shrinking symbols', () => {
+test('small screens contain every point instead of clipping the outer moves', () => {
   const points = [{ x: -2, y: -2 }, { x: 2, y: 2 }];
-  const camera = fitCamera(points, { width: 120, height: 120 });
-  assert.ok(camera.scale / Math.sqrt(8) >= 44);
+  const viewport = { width: 120, height: 120 };
+  const camera = fitCamera(points, viewport);
+  for (const point of points) {
+    const p = project(point, camera, viewport);
+    assert.ok(p.x >= 48 && p.x <= 72);
+    assert.ok(p.y >= 48 && p.y <= 72);
+  }
   assert.ok(Number.isFinite(fitCamera([], { width: 0, height: 0 }).scale));
 });
 

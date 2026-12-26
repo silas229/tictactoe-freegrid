@@ -154,6 +154,15 @@ test('keyboard selection brings an offscreen legal move into view', async ({ pag
   await board.focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
+  await page.locator('summary').click();
+  await page.locator('#pan').click();
+  const area = await board.boundingBox();
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height * 2);
+  await page.mouse.up();
+  await page.locator('#pan').click();
+  await board.focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowRight');

@@ -23,3 +23,10 @@ export const uniqueRotatedMoves = [
   'opening-1',
   'point--212132034-70710678',
 ];
+
+export const edgeBlockingMoves = [
+  'start',
+  'opening-3',
+  'point-70710678-212132034',
+  'point-70710678-70710678',
+];

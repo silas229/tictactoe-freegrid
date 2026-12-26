@@ -4,7 +4,6 @@
  * @typedef {{width: number, height: number}} Viewport
  */
 
-export const MIN_SCALE = 128;
 const MAX_SCALE = 180;
 const PADDING = 48;
 
@@ -49,11 +48,11 @@ export function fitCamera(points, viewport, angle = 0) {
     x: (minX + maxX) / 2,
     y: (minY + maxY) / 2,
   }, -angle);
-  const scale = Math.max(MIN_SCALE, Math.min(
+  const scale = Math.min(
     MAX_SCALE,
     Math.max(1, viewport.width - PADDING * 2) / Math.max(1, maxX - minX),
     Math.max(1, viewport.height - PADDING * 2) / Math.max(1, maxY - minY),
-  ));
+  );
   return { center, scale, angle };
 }
 

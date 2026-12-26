@@ -38,8 +38,9 @@ away from a legal position cancels the move. Three matching stones in a full
 grid row, column or diagonal win; nine stones without a winner draw.
 
 Focus the board and use arrow keys to choose a position, then Enter or Space
-to place a stone. Escape cancels a preview. View controls allow panning when
-a small screen cannot show all positions at readable spacing.
+to place a stone. Escape cancels a preview. The view automatically fits all
+stones and legal positions, including edge moves on narrow screens. Stones
+keep their screen size; view controls let you pan or recenter manually.
 
 The Night court palette follows the system's dark preference. A light system
 uses a warm-gray Day court with darker green and coral marks. Changing the
