@@ -56,6 +56,7 @@ function line(points, className) {
 function render() {
   const size = viewport();
   board.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
+  board.dataset.turn = game.outcome?.winner ?? game.turn;
   board.replaceChildren();
 
   if (game.grids.length === 1) {
@@ -80,7 +81,7 @@ function render() {
     const marker = svg('circle', {
       cx: point.x,
       cy: point.y,
-      r: selected ? 9 : 5.5,
+      r: selected ? 5 : 4,
       class: selected ? 'marker selected' : 'marker',
     });
     marker.dataset.move = move.id;
@@ -95,7 +96,7 @@ function render() {
   }
   if (game.outcome?.winner) board.append(line(game.outcome.line, 'win-line'));
 
-  status.dataset.turn = game.outcome?.winner ?? game.turn;
+  status.dataset.turn = board.dataset.turn;
   status.textContent = game.outcome
     ? game.outcome.winner ? `${game.outcome.winner} wins!` : 'Draw.'
     : `${game.turn} to move`;

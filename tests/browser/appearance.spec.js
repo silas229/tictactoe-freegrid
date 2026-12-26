@@ -1,0 +1,51 @@
+import { test, expect } from '@playwright/test';
+
+for (const [colorScheme, width, background] of [
+  ['light', 360, 'rgb(243, 241, 235)'],
+  ['dark', 1280, 'rgb(23, 42, 43)'],
+]) {
+  test(`the ${colorScheme} system palette preserves readable, fixed-size stones`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveCSS('background-color', background);
+    await expect(page.locator('#board')).toHaveCSS('background-color', background);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.locator('#board').focus();
+    for (let index = 0; index < 3; index++) {
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-stone]')).toHaveCount(index + 1);
+    }
+    const crosses = page.locator('[data-stone="X"]');
+    const widthOf = locator => locator.evaluate(node => node.getBoundingClientRect().width);
+    const first = await widthOf(crosses.nth(0));
+    const second = await widthOf(crosses.nth(1));
+    expect(first).toBeCloseTo(28, 1);
+    expect(second).toBeCloseTo(first, 1);
+    const oldStroke = await crosses.first().evaluate(node => getComputedStyle(node).stroke);
+    await page.emulateMedia({ colorScheme: colorScheme === 'light' ? 'dark' : 'light' });
+    await expect(crosses.first()).not.toHaveCSS('stroke', oldStroke);
+    await expect(page.locator('[data-stone]')).toHaveCount(3);
+    expect(await widthOf(crosses.first())).toBeCloseTo(first, 1);
+  });
+}
+
+test('a system theme change preserves an active placement gesture and focus', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/');
+  const board = page.locator('#board');
+  await board.focus();
+  const point = await page.locator('[data-move="start"]').boundingBox();
+  await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('.stone.preview')).toHaveCount(1);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(23, 42, 43)');
+  await expect(board).toBeFocused();
+  await expect(page.locator('.stone.preview')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('[data-stone]')).toHaveCount(1);
+  await expect(page.locator('#status')).toHaveText('O to move');
+});
